@@ -46,6 +46,8 @@ static const cfg_def_t s_account_defaults[] = {
     {"channel",      CFG_DEF_NUM, false, DEFAULT_CHANNEL, NULL, NULL},
     {"mark",         CFG_DEF_STR, false, 0, "", NULL},
     {"time_windows", CFG_DEF_ARR, false, 0, NULL, NULL},
+    {"reauth_days",  CFG_DEF_NUM, false, 0, NULL, "天"},
+    {"reauth_time",  CFG_DEF_STR, false, 0, "", NULL},
 };
 
 /**
@@ -186,6 +188,8 @@ uint8_t complete_cfg(cJSON* cfg_json)
             cJSON_AddNumberToObject(account, "channel", DEFAULT_CHANNEL);
             cJSON_AddStringToObject(account, "mark", "");
             cJSON_AddArrayToObject(account, "time_windows");
+            cJSON_AddNumberToObject(account, "reauth_days", 0);
+            cJSON_AddStringToObject(account, "reauth_time", "");
             cJSON_AddItemToArray(new_accounts, account);
 
             LOG_INFO("配置里缺少 accounts 参数, 已补上一份账号模板 (把 username 与 password 填上)");

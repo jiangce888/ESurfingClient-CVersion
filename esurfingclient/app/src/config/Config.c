@@ -104,7 +104,9 @@ static const char s_default_cfg[] = "{\n"
                                     "           \"password\": \"\",\n"
                                     "           \"channel\": 1,\n"
                                     "           \"mark\": \"\",\n"
-                                    "           \"time_windows\": []\n"
+                                    "           \"time_windows\": [],\n"
+                                    "           \"reauth_days\": 0,\n"
+                                    "           \"reauth_time\": \"\"\n"
                                     "       }\n"
                                     "   ]\n"
                                     "}\n";
@@ -284,6 +286,8 @@ static bool save_cfg_from_cfg(const cJSON* cfg_json)
             cJSON_AddNumberToObject(item, "channel", DEFAULT_CHANNEL);
             cJSON_AddStringToObject(item, "mark", "");
             cJSON_AddArrayToObject(item, "time_windows");
+            cJSON_AddNumberToObject(item, "reauth_days", 0);
+            cJSON_AddStringToObject(item, "reauth_time", "");
             cJSON_AddItemToArray(accounts, item);
         }
     }
@@ -460,6 +464,8 @@ static account_state_t fill_account(const cJSON* account, const uint8_t cfg_no, 
     const cJSON* usr = cJSON_GetObjectItem(account, "username");
     const cJSON* pwd = cJSON_GetObjectItem(account, "password");
     const cJSON* chn = cJSON_GetObjectItem(account, "channel");
+    const cJSON* reauth_days = cJSON_GetObjectItem(account, "reauth_days");
+    const cJSON* reauth_time = cJSON_GetObjectItem(account, "reauth_time");
 
     // 先把用户写过的东西按原样填进去: 配置不可用时网页要靠这块内存回显
     cfg->idx = cfg_no;
@@ -484,6 +490,46 @@ static account_state_t fill_account(const cJSON* account, const uint8_t cfg_no, 
     {
         LOG_FATAL("配置 %" PRIu8 " time_windows 非法, 应为 [{ \"start\": \"mon 08:13\", \"end\": \"mon 23:57\" }, ...]", cfg_no);
         return ACCOUNT_INVALID;
+    }
+
+    cfg->reauth_days = 0;
+    cfg->reauth_minute = 0;
+
+    if (reauth_days != NULL)
+    {
+        if (cJSON_IsNumber(reauth_days) && reauth_days->valueint >= 0 && reauth_days->valueint <= 2)
+        {
+            cfg->reauth_days = (uint8_t)reauth_days->valueint;
+        }
+        else
+        {
+            LOG_WARN("配置 %" PRIu8 " reauth_days 必须是 0、1 或 2, 将使用默认 47 小时 50 分钟", cfg_no);
+        }
+    }
+
+    if (cfg->reauth_days != 0)
+    {
+        unsigned hour = 0;
+        unsigned minute = 0;
+        char tail = '\0';
+        const bool valid_time = reauth_time != NULL
+            && cJSON_IsString(reauth_time)
+            && reauth_time->valuestring != NULL
+            && sscanf(reauth_time->valuestring, "%u:%u%c", &hour, &minute, &tail) == 2
+            && hour < 24
+            && minute < 60;
+
+        if (valid_time)
+        {
+            cfg->reauth_minute = (uint16_t)(hour * 60 + minute);
+            LOG_DEBUG("配置 %" PRIu8 " 定时重认证: 每 %" PRIu8 " 天的 %02u:%02u",
+                cfg_no, cfg->reauth_days, hour, minute);
+        }
+        else
+        {
+            LOG_WARN("配置 %" PRIu8 " reauth_time 未填写或格式不是 HH:MM, 将使用默认 47 小时 50 分钟", cfg_no);
+            cfg->reauth_days = 0;
+        }
     }
 
     return ACCOUNT_READY;

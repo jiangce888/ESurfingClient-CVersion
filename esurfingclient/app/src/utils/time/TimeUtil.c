@@ -54,6 +54,33 @@ uint64_t get_steady_tm_ms(void)
 #endif
 }
 
+bool get_scheduled_wall_ms(const uint8_t days_ahead, const uint16_t minute_of_day, uint64_t* due_ms)
+{
+    if (due_ms == NULL || days_ahead == 0 || days_ahead > 31 || minute_of_day >= 24 * 60) return false;
+
+    const time_t now = time(NULL);
+    if (now == (time_t)-1) return false;
+
+    struct tm local_tm;
+#ifdef _WIN32
+    if (localtime_s(&local_tm, &now) != 0) return false;
+#else
+    if (localtime_r(&now, &local_tm) == NULL) return false;
+#endif
+
+    local_tm.tm_mday += days_ahead;
+    local_tm.tm_hour = minute_of_day / 60;
+    local_tm.tm_min = minute_of_day % 60;
+    local_tm.tm_sec = 0;
+    local_tm.tm_isdst = -1;
+
+    const time_t due = mktime(&local_tm);
+    if (due == (time_t)-1 || due <= now) return false;
+
+    *due_ms = (uint64_t)due * 1000ULL;
+    return true;
+}
+
 void sleep_ms(const uint64_t ms, const bool can_stop)
 {
     if (ms == 0) return;

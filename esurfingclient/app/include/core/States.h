@@ -107,6 +107,9 @@ typedef struct
 
 #define DEFAULT_WEB_EXTERNAL_ACC false
 
+/* 未设置定时重认证时，沿用原来的 47h50m 周期 */
+#define DEFAULT_REAUTH_INTERVAL_MS 172200000ULL
+
 typedef enum
 {
     GET_TICKET = 1,
@@ -154,6 +157,7 @@ typedef struct
     uint64_t keep_retry;
     uint64_t auth_time;
     uint64_t tick;
+    uint64_t reauth_due_wall_ms;
 } auth_cfg_t;
 
 typedef struct
@@ -174,6 +178,8 @@ typedef struct
     time_window_t time_windows[MAX_TIME_WINDOWS];
     uint8_t time_window_count;
     bool has_time_control;
+    uint8_t reauth_days;
+    uint16_t reauth_minute;
     uint8_t idx;
 
     /* ---- 全局配置 (每个账号一份, 值相同; 保存时用第一份) ---- */

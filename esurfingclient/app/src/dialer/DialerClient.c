@@ -784,17 +784,43 @@ void work(void)
         for (uint8_t i = 0; i < g_prog_cnt; i++)
         {
             /**
-             * 认证时间超过 172200000 毫秒 (1 天 23 时 50 分) 自动重启认证
+             * 主动重新认证
              *
-             * 同样是单调钟: 墙钟被校时前跳的话, 这个判断会立刻成立,
-             * 于是每次 NTP 校时都白重启一次认证
+             * 设置了每天/每两天固定时刻时，使用登录成功时计算出的墙钟计划；
+             * 未设置或计划无效时，沿用单调钟的 47h50m 默认周期。
              */
-            if (get_steady_tm_ms() - g_prog_status[i].auth_cfg.auth_time >= 172200000 && g_prog_status[i].auth_cfg.auth_time != 0)
+            const cfg_t* account_cfg = &g_prog_status[i].cfg;
+            const auth_cfg_t* auth = &g_prog_status[i].auth_cfg;
+            bool reauth_due = false;
+
+            if (auth->auth_time != 0)
+            {
+                if (account_cfg->reauth_days != 0 && auth->reauth_due_wall_ms != 0)
+                {
+                    reauth_due = get_cur_tm_ms() >= auth->reauth_due_wall_ms;
+                }
+                else
+                {
+                    reauth_due = get_steady_tm_ms() - auth->auth_time >= DEFAULT_REAUTH_INTERVAL_MS;
+                }
+            }
+
+            if (reauth_due)
             {
                 LOG_DEBUG("当前时刻 (单调钟): %" PRIu64 ", 已认证: %" PRIu64 " 毫秒",
                     get_steady_tm_ms(),
                     get_steady_tm_ms() - g_prog_status[i].auth_cfg.auth_time);
-                LOG_WARN("认证时间超过 172200000 毫秒 (1 天 23 时 50 分), 为避免被远程服务器踢下线, 正在重新进行认证");
+                if (account_cfg->reauth_days != 0 && auth->reauth_due_wall_ms != 0)
+                {
+                    LOG_WARN("配置 %" PRIu8 " 已到计划重认证时间 (每 %" PRIu8 " 天的 %02" PRIu16 ":%02" PRIu16 "), 正在重新认证",
+                        account_cfg->idx, account_cfg->reauth_days,
+                        (unsigned)(account_cfg->reauth_minute / 60),
+                        (unsigned)(account_cfg->reauth_minute % 60));
+                }
+                else
+                {
+                    LOG_WARN("认证时间达到默认 47 小时 50 分钟, 为避免被远程服务器踢下线, 正在重新认证");
+                }
                 for (uint8_t j = 0; j < g_prog_cnt; j++)
                 {
                     g_prog_status[j].runtime_status.is_need_reauth = true;

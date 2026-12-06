@@ -1,5 +1,5 @@
 <%
-local config_json = '{"enabled":false,"web_external_acc":false,"log_lv":4,"log_dir":"./","conn_timeout":10,"op_timeout":15,"web_port":8888,"probe_hosts":[{"host":"connectivitycheck.platform.hicloud.com","ips":["183.61.185.93","125.88.255.53"]},{"host":"connect.rom.miui.com","ips":["202.69.4.32","220.181.104.183"]}],"accounts":[{"username":"","password":"","channel":"windows","mark":"","time_windows":[]}]}'
+local config_json = '{"enabled":false,"web_external_acc":false,"log_lv":4,"log_dir":"./","conn_timeout":10,"op_timeout":15,"web_port":8888,"probe_hosts":[{"host":"connectivitycheck.platform.hicloud.com","ips":["183.61.185.93","125.88.255.53"]},{"host":"connect.rom.miui.com","ips":["202.69.4.32","220.181.104.183"]}],"accounts":[{"username":"","password":"","channel":"windows","mark":"","time_windows":[],"reauth_days":0,"reauth_time":""}]}'
 
 -- 配置目录由 UCI 决定: /etc/config/esurfingclient 里 option dir 指向真实的 JSON 目录
 -- (JSON 放在 /etc/config 下会让 uci 把它当配置文件解析, 连带 uci set 别的软件时报错)
@@ -219,7 +219,7 @@ end
 <div style='margin-left: 25px;'>
     <p class='desc'>用于方便地调整 ESurfing 程序的配置文件</p>
     <p class='desc'>账号密码与原电信认证程序的账号密码相同</p>
-    <p class='desc'>LuCI 版本: 2.1.1-r5</p>
+    <p class='desc'>LuCI 版本: 2.4.0-r1</p>
     <p class='desc' style='margin-bottom: 15px;'>> Powered by BadGhost</p>
 </div>
 
@@ -323,6 +323,7 @@ end
                         <th class='th'>通道</th>
                         <th class='th'>标记值</th>
                         <th class='th'>时间控制</th>
+                        <th class='th'>重认证计划</th>
                         <th class='th' style='width: 135px;'></th>
                     </tr>
                 </thead>
@@ -494,12 +495,39 @@ end
         renderTimeWindows();
     }
 
+    function reauthSummary(item) {
+        var days = parseInt(item.reauth_days, 10) || 0;
+        var time = item.reauth_time || '';
+        if ((days === 1 || days === 2) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            return (days === 1 ? '每天 ' : '每两天 ') + time;
+        }
+        return '默认 47h50m';
+    }
+
+    function updateReauthFields() {
+        var mode = document.getElementById('edit_reauth_days');
+        var time = document.getElementById('edit_reauth_time');
+        var desc = document.getElementById('edit_reauth_desc');
+        if (!mode || !time) return;
+
+        var enabled = mode.value !== '0';
+        time.disabled = !enabled;
+        time.style.opacity = enabled ? '1' : '0.5';
+        if (desc) {
+            desc.textContent = enabled
+                ? '按成功登录日期向后 1 天或 2 天，在所选本地时间重新认证'
+                : '未选择时间，使用默认 47 小时 50 分钟周期';
+        }
+    }
+
     // 保存账号
     function saveAccount() {
         var edit_username = document.getElementById('edit_username');
         var edit_password = document.getElementById('edit_password');
         var edit_channel = document.getElementById('edit_channel');
         var edit_mark = document.getElementById('edit_mark');
+        var edit_reauth_days = document.getElementById('edit_reauth_days');
+        var edit_reauth_time = document.getElementById('edit_reauth_time');
 
         var editWindows = [];
         for (var i = 0; i < currentTimeWindows.length; i++) {
@@ -519,13 +547,23 @@ end
             return;
         }
 
+        var reauthDays = parseInt(edit_reauth_days.value, 10) || 0;
+        var reauthTime = edit_reauth_time.value || '';
+        if (reauthDays !== 0 && !reauthTime) {
+            showNotification('未选择重认证时间，已回退到默认 47 小时 50 分钟', 'info');
+            reauthDays = 0;
+        }
+        if (reauthDays === 0) reauthTime = '';
+
         if (add_mode) {
             var new_account = {
                 username: edit_username.value.trim(),
                 password: edit_password.value.trim(),
                 channel: edit_channel.value,
                 mark: edit_mark.value.trim(),
-                time_windows: timeWindows
+                time_windows: timeWindows,
+                reauth_days: reauthDays,
+                reauth_time: reauthTime
             };
             config.accounts.push(new_account);
         } else{
@@ -534,6 +572,8 @@ end
             account.channel = edit_channel.value;
             account.mark = edit_mark.value.trim();
             account.time_windows = timeWindows;
+            account.reauth_days = reauthDays;
+            account.reauth_time = reauthTime;
         }
 
         renderTable();
@@ -691,7 +731,9 @@ end
                 password: '',
                 channel: 'windows',
                 mark: '',
-                time_windows: []
+                time_windows: [],
+                reauth_days: 0,
+                reauth_time: ''
             }]
         };
         return saveOperation()
@@ -749,7 +791,11 @@ end
 
             var cell5 = row.insertCell(5);
             cell5.className = 'td';
-            cell5.innerHTML = `
+            cell5.textContent = reauthSummary(item);
+
+            var cell6 = row.insertCell(6);
+            cell6.className = 'td';
+            cell6.innerHTML = `
                 <button class='cbi-button cbi-button-edit' onclick='showModal(${index}, "edit_modal")'>编辑</button>
                 <button class='cbi-button cbi-button-remove' onclick='deleteAccount(${index})'>删除</button>
             `;
@@ -955,6 +1001,8 @@ end
         var edit_password = document.getElementById('edit_password');
         var edit_channel = document.getElementById('edit_channel');
         var edit_mark = document.getElementById('edit_mark');
+        var edit_reauth_days = document.getElementById('edit_reauth_days');
+        var edit_reauth_time = document.getElementById('edit_reauth_time');
 
         account = {};
         add_mode = false;
@@ -967,7 +1015,9 @@ end
                 password: '',
                 channel: 'windows',
                 mark: '',
-                time_windows: []
+                time_windows: [],
+                reauth_days: 0,
+                reauth_time: ''
             };
         }
 
@@ -997,6 +1047,10 @@ end
             }
         }
         edit_mark.value = account.mark;
+        var reauthDays = parseInt(account.reauth_days, 10) || 0;
+        edit_reauth_days.value = reauthDays === 1 || reauthDays === 2 ? String(reauthDays) : '0';
+        edit_reauth_time.value = account.reauth_time || '';
+        updateReauthFields();
 
         modal.classList.add('show');
     }
@@ -1208,6 +1262,18 @@ end
                 <div class='cbi-value-field'>
                     <input type='text' id='edit_mark' class='cbi-input-text' placeholder='请输入标记值' name='mark' />
                     <div class='cbi-value-description'>可选项, 用于 MWAN 多路区分<br>十六进制数, 以 0x 开头, 例如 0x100</div>
+                </div>
+            </div>
+            <div class='cbi-value'>
+                <label class='cbi-value-title' for='reauth_days'>重认证计划</label>
+                <div class='cbi-value-field'>
+                    <select id='edit_reauth_days' class='cbi-input-select' onchange='updateReauthFields()'>
+                        <option value='0'>默认：登录后约 47 小时 50 分</option>
+                        <option value='1'>每天固定时间</option>
+                        <option value='2'>每两天固定时间</option>
+                    </select>
+                    <input type='time' id='edit_reauth_time' class='cbi-input-text' style='margin-top: 8px;' />
+                    <div class='cbi-value-description' id='edit_reauth_desc'>未选择时间，使用默认 47 小时 50 分钟周期</div>
                 </div>
             </div>
             <div class='cbi-value'>

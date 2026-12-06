@@ -259,6 +259,7 @@ return view.extend({
                         E('th', { class: 'th' }, '通道'),
                         E('th', { class: 'th' }, '标记值'),
                         E('th', { class: 'th' }, '时间控制'),
+                        E('th', { class: 'th' }, '重认证计划'),
                         E('th', { class: 'th', style: 'width: 135px' }, '')
                     ])
                 ]),
@@ -327,7 +328,7 @@ return view.extend({
             E('div', { style: 'margin-left: 25px;'}, [
                 E('p', { class: 'desc' }, '用于方便地调整 ESurfing 程序的配置文件'),
                 E('p', { class: 'desc' }, '账号密码与原电信认证程序的账号密码相同'),
-                E('p', { class: 'desc' }, 'LuCI 版本: 2.1.1-r5'),
+                E('p', { class: 'desc' }, 'LuCI 版本: 2.4.0-r1'),
                 E('p', { class: 'desc' }, '> Powered by BadGhost')
             ]),
             E('div', { class: 'cbi-section' }, [
@@ -384,7 +385,9 @@ return view.extend({
                             password: '加载失败',
                             channel: '加载失败',
                             mark: '加载失败',
-                            time_windows: []
+                            time_windows: [],
+                            reauth_days: 0,
+                            reauth_time: ''
                         }
                     ]
                 };
@@ -573,6 +576,31 @@ return view.extend({
         self.probe_container.parentNode.replaceChild(fresh, self.probe_container);
     },
 
+    reauthSummary: function(account) {
+        var days = parseInt(account.reauth_days, 10) || 0;
+        var time = account.reauth_time || '';
+        if ((days === 1 || days === 2) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            return (days === 1 ? '每天 ' : '每两天 ') + time;
+        }
+        return '默认 47h50m';
+    },
+
+    updateReauthFields: function() {
+        var mode = document.getElementById('edit_reauth_days');
+        var time = document.getElementById('edit_reauth_time');
+        var desc = document.getElementById('edit_reauth_desc');
+        if (!mode || !time) return;
+
+        var enabled = mode.value !== '0';
+        time.disabled = !enabled;
+        time.style.opacity = enabled ? '1' : '0.5';
+        if (desc) {
+            desc.textContent = enabled
+                ? '按成功登录日期向后 1 天或 2 天，在所选本地时间重新认证'
+                : '未选择时间，使用默认 47 小时 50 分钟周期';
+        }
+    },
+
     renderTable: function() {
         var self = this;
         
@@ -584,6 +612,7 @@ return view.extend({
                 E('td', { class: 'td' }, account.channel),
                 E('td', { class: 'td' }, account.mark || '(无)'),
                 E('td', { class: 'td' }, (account.time_windows && account.time_windows.length) ? account.time_windows.length + ' 个时段' : '(不限)'),
+                E('td', { class: 'td' }, self.reauthSummary(account)),
                 E('td', { class: 'td' }, [
                     E('button', { class: 'cbi-button cbi-button-edit', click: function() {
                         self.showModal(index);
@@ -703,7 +732,9 @@ return view.extend({
                 password: '',
                 channel: 'windows',
                 mark: '',
-                time_windows: []
+                time_windows: [],
+                reauth_days: 0,
+                reauth_time: ''
             };
         }
 
@@ -749,6 +780,38 @@ return view.extend({
                 ])
             ]),
             E('div', { class: 'cbi-value' }, [
+                E('label', { class: 'cbi-value-title', style: 'margin-top: 10px;' }, '重认证计划'),
+                E('div', { class: 'cbi-value-field' }, [
+                    E('select', {
+                        id: 'edit_reauth_days',
+                        class: 'cbi-input-select',
+                        change: function() { self.updateReauthFields(); }
+                    }, [
+                        E('option', {
+                            value: '0',
+                            selected: (!parseInt(account.reauth_days, 10) ? true : undefined)
+                        }, '默认：登录后约 47 小时 50 分'),
+                        E('option', {
+                            value: '1',
+                            selected: (parseInt(account.reauth_days, 10) === 1 ? true : undefined)
+                        }, '每天固定时间'),
+                        E('option', {
+                            value: '2',
+                            selected: (parseInt(account.reauth_days, 10) === 2 ? true : undefined)
+                        }, '每两天固定时间')
+                    ]),
+                    E('input', {
+                        type: 'time',
+                        id: 'edit_reauth_time',
+                        class: 'cbi-input-text',
+                        style: 'margin-top: 8px;',
+                        value: account.reauth_time || ''
+                    }),
+                    E('div', { class: 'cbi-value-description', id: 'edit_reauth_desc' },
+                        '未选择时间，使用默认 47 小时 50 分钟周期')
+                ])
+            ]),
+            E('div', { class: 'cbi-value' }, [
                 E('label', { class: 'cbi-value-title', style: 'margin-top: 10px;' }, '时间控制'),
                 E('div', { class: 'cbi-value-field' }, [
                     E('div', { id: 'time-windows-container' }),
@@ -785,6 +848,14 @@ return view.extend({
                     account.channel = document.getElementById('edit_channel').value;
                     account.mark = document.getElementById('edit_mark').value;
                     account.time_windows = timeWindows;
+                    account.reauth_days = parseInt(document.getElementById('edit_reauth_days').value, 10) || 0;
+                    account.reauth_time = document.getElementById('edit_reauth_time').value || '';
+
+                    if (account.reauth_days !== 0 && !account.reauth_time) {
+                        self.showNotification('未选择重认证时间，已回退到默认 47 小时 50 分钟', 'info');
+                        account.reauth_days = 0;
+                    }
+                    if (account.reauth_days === 0) account.reauth_time = '';
                     
                     if (add_mode) {
                         self.config.accounts.push(account);
@@ -796,7 +867,10 @@ return view.extend({
             ])
         ]);
 
-        setTimeout(function() { self.renderTimeWindows(); }, 0);
+        setTimeout(function() {
+            self.renderTimeWindows();
+            self.updateReauthFields();
+        }, 0);
     },
 
     scrollLogToBottom: function() {
@@ -1099,7 +1173,9 @@ return view.extend({
                                 password: '',
                                 channel: 'windows',
                                 mark: '',
-                                time_windows: []
+                                time_windows: [],
+                                reauth_days: 0,
+                                reauth_time: ''
                             }
                         ]
                     };

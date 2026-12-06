@@ -48,7 +48,9 @@ apk add --allow-untrusted --no-network esurfingclient_*.apk luci-*-esurfingclien
       "password": "密码",
       "channel": 3,
       "mark": "",
-      "time_windows": []
+      "time_windows": [],
+      "reauth_days": 0,
+      "reauth_time": ""
     }
   ]
 }
@@ -100,6 +102,8 @@ apk add --allow-untrusted --no-network esurfingclient_*.apk luci-*-esurfingclien
 - channel(整形值, 有效范围 1-5): 认证通道
 - mark(字符串值): 标记值 (高级功能)
 - time_windows(字符串值): 时间控制, 可选, 数组; 每项格式 `{ "start": "mon 08:13", "end": "mon 23:57" }`, 支持跨天/跨周, 留空表示不限; 按系统本地时间判断
+- reauth_days(整形值): 主动重新认证周期, `0` 使用默认 47 小时 50 分钟, `1` 每天, `2` 每两天
+- reauth_time(字符串值): 定时重新认证的本地时间, 格式 `HH:MM`; `reauth_days` 为 `1` 或 `2` 时生效, 留空自动回退默认周期
 
 > [!NOTE]
 > 下面这些是桌面端 (Windows / Linux / macOS) 的参数, OpenWrt 上写了也不生效, 可以不管它们:

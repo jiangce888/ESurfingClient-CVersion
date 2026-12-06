@@ -218,6 +218,7 @@ bool term(void)
     curl_resp_free(&resp);
 
     g_prog_status[tl_thread_idx].auth_cfg.auth_time = 0;
+    g_prog_status[tl_thread_idx].auth_cfg.reauth_due_wall_ms = 0;
     g_prog_status[tl_thread_idx].runtime_status.is_authed = false;
 
     // 已经登出了, 存档没用了 (留着的话下次启动会白发一次无用的请求)

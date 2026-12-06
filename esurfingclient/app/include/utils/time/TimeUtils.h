@@ -25,6 +25,19 @@ uint64_t get_cur_tm_ms(void);
 uint64_t get_steady_tm_ms(void);
 
 /**
+ * @brief 计算从今天起的第 N 天指定本地时刻的墙钟毫秒时间戳
+ *
+ * 用于用户的“每天/每两天固定时间重新认证”计划。按成功登录时的本地日期
+ * 向后推 N 天，避免当天登录后马上触发一次额外的重新认证。
+ *
+ * @param days_ahead 向后天数 (1-31)
+ * @param minute_of_day 当天分钟数 (0-1439)
+ * @param due_ms 输出墙钟毫秒时间戳
+ * @return 时间有效且换算成功返回 true
+ */
+bool get_scheduled_wall_ms(uint8_t days_ahead, uint16_t minute_of_day, uint64_t* due_ms);
+
+/**
  * @brief 睡眠
  * @param ms 毫秒
  * @param can_stop 能否被打断

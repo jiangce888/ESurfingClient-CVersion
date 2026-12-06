@@ -187,6 +187,29 @@ AuthStatus auth(void)
      */
     g_prog_status[tl_thread_idx].auth_cfg.tick = get_steady_tm_ms(); // 获取当前 tick
     g_prog_status[tl_thread_idx].auth_cfg.auth_time = get_steady_tm_ms(); // 获取认证时间
+    g_prog_status[tl_thread_idx].auth_cfg.reauth_due_wall_ms = 0;
+
+    const cfg_t* cfg = &g_prog_status[tl_thread_idx].cfg;
+    if (cfg->reauth_days != 0)
+    {
+        if (get_scheduled_wall_ms(cfg->reauth_days, cfg->reauth_minute,
+                &g_prog_status[tl_thread_idx].auth_cfg.reauth_due_wall_ms))
+        {
+            LOG_INFO("配置 %" PRIu8 " 下次重新认证: 每 %" PRIu8 " 天的 %02" PRIu16 ":%02" PRIu16,
+                cfg->idx, cfg->reauth_days,
+                (unsigned)(cfg->reauth_minute / 60), (unsigned)(cfg->reauth_minute % 60));
+        }
+        else
+        {
+            LOG_WARN("配置 %" PRIu8 " 无法计算定时重认证时间, 回退到默认 47 小时 50 分钟",
+                cfg->idx);
+        }
+    }
+    else
+    {
+        LOG_INFO("配置 %" PRIu8 " 未设置定时重认证, 使用默认 47 小时 50 分钟周期",
+            cfg->idx);
+    }
     LOG_DEBUG("登录时刻 (单调钟): %" PRIu64, g_prog_status[tl_thread_idx].auth_cfg.auth_time);
 
     g_prog_status[tl_thread_idx].runtime_status.is_authed = true;

@@ -1,0 +1,52 @@
+name: 7 Build Xiaomi R3G
+
+permissions:
+  actions: read
+  contents: read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  main-ipk:
+    uses: ./.github/workflows/5-build-openwrt-packages-all.yml
+    with:
+      version: "2.4.0"
+      release: "1"
+      sdk_version: "24.10.8"
+      target: "malta-le"
+      architecture: "mipsel_24kc"
+      package_type: "ipk"
+
+  luci-ipk:
+    uses: ./.github/workflows/6-build-openwrt-luci-packages-all.yml
+    with:
+      version: "2.4.0"
+      release: "1"
+      sdk_version: "24.10.8"
+      target: "x86-64"
+      package_type: "ipk"
+
+  bundle:
+    needs:
+      - main-ipk
+      - luci-ipk
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载 IPK 工件
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+
+      - name: 汇总并生成校验值
+        run: |
+          find dist -type f -name "*.ipk" -exec cp {} dist/ \;
+          find dist -maxdepth 1 -type f -name "*.ipk" -print -exec sha256sum {} \;
+
+      - name: 上传 R3G 合并工件
+        uses: actions/upload-artifact@v7
+        with:
+          name: r3g-esurfingclient-2.4.0-r1
+          path: dist/*.ipk
+          if-no-files-found: error
+          retention-days: 30
