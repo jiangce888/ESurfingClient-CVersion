@@ -99,7 +99,7 @@ jobs:
           cp -r $GITHUB_WORKSPACE/esurfingclient /builder/package/
           cd /builder
           scripts/feeds install esurfingclient
-          make package/esurfingclient/compile -j$(nproc)
+          make package/esurfingclient/compile V=sc -j$(nproc)
           find bin/packages -name "esurfingclient*.${{ inputs.package_type }}" \
             -exec cp {} $GITHUB_WORKSPACE/esurfingclient_${{ inputs.version }}-${{ inputs.release }}_${{ inputs.architecture }}.${{ inputs.package_type }} \;
 
