@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2f67d8">
+  <title>ESurfing 控制台</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#dashboard" aria-label="ESurfing 控制台首页">
+        <span class="brand-mark" aria-hidden="true">ES</span>
+        <span>
+          <strong>ESurfing</strong>
+          <small>校园网认证控制台</small>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <span class="connection-badge" id="api-badge">
+          <span class="status-dot"></span>
+          <span id="api-badge-text">正在连接</span>
+        </span>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题">
+          <span aria-hidden="true">◐</span>
+        </button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <nav aria-label="主导航">
+        <button class="nav-item active" type="button" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">⌂</span>看板
+        </button>
+        <button class="nav-item" type="button" data-view="accounts">
+          <span class="nav-icon" aria-hidden="true">@</span>认证账号
+        </button>
+        <button class="nav-item" type="button" data-view="schedule">
+          <span class="nav-icon" aria-hidden="true">◷</span>重认证计划
+        </button>
+        <button class="nav-item" type="button" data-view="logs">
+          <span class="nav-icon" aria-hidden="true">≡</span>运行日志
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <span id="version-label">v2.4.0-r1</span>
+        <small id="last-updated">尚未刷新</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="view active" id="view-dashboard" aria-labelledby="dashboard-title">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">NETWORK ACCESS</p>
+            <h1 id="dashboard-title">校园网状态</h1>
+            <p class="muted" id="page-summary">正在读取认证状态...</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button secondary" type="button" data-action="restart">重新认证</button>
+            <button class="button primary" type="button" data-action="start" id="primary-action">启动认证</button>
+          </div>
+        </div>
+
+        <div class="status-hero" id="status-hero">
+          <div>
+            <span class="status-kicker">当前连接</span>
+            <div class="status-title-row">
+              <span class="large-status-dot" aria-hidden="true"></span>
+              <strong id="connection-title">等待状态</strong>
+            </div>
+            <p id="connection-detail">正在连接管理服务。</p>
+          </div>
+          <div class="hero-actions">
+            <button class="button ghost" type="button" data-action="stop">停止</button>
+            <button class="button secondary" type="button" data-action="restart">重启</button>
+          </div>
+        </div>
+
+        <div class="metric-grid">
+          <article class="metric-card">
+            <span class="metric-label">认证进程</span>
+            <strong class="metric-value" id="metric-process">未知</strong>
+            <span class="metric-note" id="metric-process-note">等待检查</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">在线时长</span>
+            <strong class="metric-value" id="metric-uptime">--</strong>
+            <span class="metric-note">本次认证会话</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">下次重认证</span>
+            <strong class="metric-value" id="metric-reauth">--</strong>
+            <span class="metric-note" id="metric-reauth-note">默认 47h50m</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">认证通道</span>
+            <strong class="metric-value" id="metric-channel">--</strong>
+            <span class="metric-note" id="metric-account">未加载账号</span>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>网络信息</h2>
+                <p class="muted">来自认证服务的最新状态</p>
+              </div>
+            </div>
+            <dl class="detail-list">
+              <div><dt>WAN 地址</dt><dd id="detail-ip">--</dd></div>
+              <div><dt>默认网关</dt><dd id="detail-gateway">--</dd></div>
+              <div><dt>登录时间</dt><dd id="detail-login-time">--</dd></div>
+              <div><dt>认证服务器</dt><dd id="detail-server">--</dd></div>
+            </dl>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>快速操作</h2>
+                <p class="muted">服务停止后控制页面仍可访问</p>
+              </div>
+            </div>
+            <div class="quick-actions">
+              <button class="action-row" type="button" data-action="start">
+                <span class="action-icon success" aria-hidden="true">▶</span>
+                <span><strong>启动认证</strong><small>启动校园网登录进程</small></span>
+              </button>
+              <button class="action-row" type="button" data-action="restart">
+                <span class="action-icon primary" aria-hidden="true">↻</span>
+                <span><strong>立即重新认证</strong><small>保留配置并刷新登录会话</small></span>
+              </button>
+              <button class="action-row" type="button" data-action="stop">
+                <span class="action-icon danger" aria-hidden="true">■</span>
+                <span><strong>停止认证</strong><small>只停止认证服务，不关闭网页</small></span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>最近事件</h2>
+              <p class="muted">认证、心跳与重新登录记录</p>
+            </div>
+            <button class="text-button" type="button" data-view-link="logs">查看全部</button>
+          </div>
+          <div class="event-list" id="event-list">
+            <div class="empty-state">正在读取日志...</div>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-accounts" aria-labelledby="accounts-title">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">ACCOUNT</p>
+            <h1 id="accounts-title">认证账号</h1>
+            <p class="muted">账号配置和当前使用通道</p>
+          </div>
+          <button class="button primary" id="add-account" type="button">添加账号</button>
+        </div>
+        <article class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>账号</th><th>通道</th><th>标记值</th><th>重认证计划</th><th>操作</th></tr>
+              </thead>
+              <tbody id="account-table">
+                <tr><td colspan="5" class="empty-cell">正在加载账号...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-schedule" aria-labelledby="schedule-title">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">SESSION</p>
+            <h1 id="schedule-title">重认证计划</h1>
+            <p class="muted">选择默认周期，或按固定日历时间主动刷新会话</p>
+          </div>
+        </div>
+        <div class="schedule-grid">
+          <article class="panel schedule-panel" id="schedule-default" data-mode="0">
+            <span class="schedule-tag">默认</span>
+            <h2>47 小时 50 分钟</h2>
+            <p class="muted">未选择固定时间时使用。按本次认证成功后的单调时钟计时。</p>
+            <button class="button secondary" type="button" data-schedule-mode="0">使用默认</button>
+          </article>
+          <article class="panel schedule-panel" id="schedule-daily" data-mode="1">
+            <span class="schedule-tag">每日</span>
+            <h2>每天固定时间</h2>
+            <label class="field"><span>本地时间</span><input id="daily-time" type="time" value="04:30"></label>
+            <button class="button secondary" type="button" data-schedule-mode="1">保存每日计划</button>
+          </article>
+          <article class="panel schedule-panel" id="schedule-two-days" data-mode="2">
+            <span class="schedule-tag">每两天</span>
+            <h2>每两天固定时间</h2>
+            <label class="field"><span>本地时间</span><input id="two-days-time" type="time" value="04:30"></label>
+            <button class="button secondary" type="button" data-schedule-mode="2">保存两天计划</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-logs" aria-labelledby="logs-title">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">DIAGNOSTICS</p>
+            <h1 id="logs-title">运行日志</h1>
+            <p class="muted">显示最近 100 行，敏感号码会自动隐藏</p>
+          </div>
+          <button class="button secondary" id="refresh-logs" type="button">刷新日志</button>
+        </div>
+        <article class="panel log-panel">
+          <pre id="log-view">正在读取日志...</pre>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal" id="account-modal">
+    <form method="dialog" id="account-form">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow">ACCOUNT</p>
+          <h2 id="account-modal-title">添加认证账号</h2>
+        </div>
+        <button class="icon-button" type="button" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <input type="hidden" id="account-index">
+      <div class="form-grid">
+        <label class="field"><span>账号</span><input id="account-username" autocomplete="username" required></label>
+        <label class="field"><span>密码</span><input id="account-password" type="password" autocomplete="current-password" required></label>
+        <label class="field"><span>认证通道</span>
+          <select id="account-channel">
+            <option value="windows">Windows</option>
+            <option value="linux">Linux</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+            <option value="macos">macOS</option>
+          </select>
+        </label>
+        <label class="field"><span>标记值</span><input id="account-mark" placeholder="例如 0x100"></label>
+        <label class="field"><span>重认证周期</span>
+          <select id="account-reauth-days">
+            <option value="0">默认 47 小时 50 分钟</option>
+            <option value="1">每天固定时间</option>
+            <option value="2">每两天固定时间</option>
+          </select>
+        </label>
+        <label class="field"><span>固定时间</span><input id="account-reauth-time" type="time" disabled></label>
+      </div>
+      <p class="form-note">选择每天或每两天但未填时间时，将自动回退到默认周期。</p>
+      <div class="modal-actions">
+        <button class="button ghost" type="button" data-close-modal>取消</button>
+        <button class="button primary" type="submit">保存账号</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
